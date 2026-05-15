@@ -44,7 +44,7 @@ const useAppData = () => {
     const fetchData = async () => {
       try {
         // Try to fetch brand and contact from sheet
-        const sheetRes = await fetch("/api/sheet-data");
+        const sheetRes = await fetch("https://docs.google.com/spreadsheets/d/1Sv2c3uMyGhhKEU6yQN8bHNIdvOcqzlflP9Fc8NAFVsU/gviz/tq?tqx=out:csv&sheet=DATOS");
         const sheetCsv = await sheetRes.text();
         const rows = sheetCsv.split("\n").map(r => r.split(",").map(c => c.replace(/"/g, '')));
         
@@ -58,7 +58,7 @@ const useAppData = () => {
         const brandName = rows[0]?.[4]?.trim() || rows[0]?.[2]?.trim() || "MOOM"; 
 
         // Try to fetch portfolio from Apps Script
-        const portfolioRes = await fetch("/api/portfolio-data");
+        const portfolioRes = await fetch("https://script.google.com/macros/s/AKfycbx_aK7Gr8Nm7wHNmsT6CeQWOOLHA18n_UWpsNpHZOvC8kFjvVpk0S1sed3Z_MQm7nkFqA/exec");
         if (portfolioRes.ok) {
           const portfolioData = await portfolioRes.json();
           if (Array.isArray(portfolioData)) {
