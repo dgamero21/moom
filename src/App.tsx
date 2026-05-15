@@ -42,38 +42,46 @@ const useAppData = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        // Try to fetch brand and contact from sheet
-        const sheetRes = await fetch("https://docs.google.com/spreadsheets/d/1Sv2c3uMyGhhKEU6yQN8bHNIdvOcqzlflP9Fc8NAFVsU/gviz/tq?tqx=out:csv&sheet=DATOS");
-        const sheetCsv = await sheetRes.text();
-        const rows = sheetCsv.split("\n").map(r => r.split(",").map(c => c.replace(/"/g, '')));
-        
-        const whatsapp = rows.find(r => r[0] === "WHATSAPP")?.[1] || "543517716493";
-        const instagramRow = rows.find(r => r[0] && (r[0].toUpperCase() === "INSTAGRAM" || r[0].toUpperCase() === "IG"));
-        let instagram = "";
-        if (instagramRow) {
-          instagram = instagramRow.slice(1).find(cell => cell.trim() !== "") || "";
-        }
-        // Brand name is in E1 (index 4)
-        const brandName = rows[0]?.[4]?.trim() || rows[0]?.[2]?.trim() || "MOOM"; 
+      let currentBrandName = "MOOM";
+      let currentWhatsapp = "543517716493";
+      let currentInstagram = "";
 
-        // Try to fetch portfolio from Apps Script
+      // Try to fetch brand and contact from sheet
+      try {
+        const sheetRes = await fetch("https://docs.google.com/spreadsheets/d/1Sv2c3uMyGhhKEU6yQN8bHNIdvOcqzlflP9Fc8NAFVsU/gviz/tq?tqx=out:csv&sheet=DATOS");
+        if (sheetRes.ok) {
+          const sheetCsv = await sheetRes.text();
+          const rows = sheetCsv.split("\n").map(r => r.split(",").map(c => c.replace(/"/g, '')));
+          
+          currentWhatsapp = rows.find(r => r[0] === "WHATSAPP")?.[1] || currentWhatsapp;
+          const instagramRow = rows.find(r => r[0] && (r[0].toUpperCase() === "INSTAGRAM" || r[0].toUpperCase() === "IG"));
+          if (instagramRow) {
+            currentInstagram = instagramRow.slice(1).find(cell => cell.trim() !== "") || currentInstagram;
+          }
+          currentBrandName = rows[0]?.[4]?.trim() || rows[0]?.[2]?.trim() || currentBrandName;
+        }
+      } catch (err) {
+        console.error("Sheet fetch error:", err);
+      }
+
+      // Try to fetch portfolio from Apps Script
+      try {
         const portfolioRes = await fetch("https://script.google.com/macros/s/AKfycbx_aK7Gr8Nm7wHNmsT6CeQWOOLHA18n_UWpsNpHZOvC8kFjvVpk0S1sed3Z_MQm7nkFqA/exec");
         if (portfolioRes.ok) {
           const portfolioData = await portfolioRes.json();
+          let parsedPortfolio = DEFAULT_PORTFOLIO;
           if (Array.isArray(portfolioData)) {
-            setData({ brandName, whatsapp, instagram, portfolio: portfolioData, loading: false });
+            parsedPortfolio = portfolioData;
           } else if (portfolioData && portfolioData.items) {
-            setData({ brandName, whatsapp, instagram, portfolio: portfolioData.items, loading: false });
-          } else {
-            setData(prev => ({ ...prev, brandName, whatsapp, instagram, loading: false }));
+            parsedPortfolio = portfolioData.items;
           }
+          setData({ brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, portfolio: parsedPortfolio, loading: false });
         } else {
-          setData(prev => ({ ...prev, brandName, whatsapp, instagram, loading: false }));
+          setData(prev => ({ ...prev, brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, loading: false }));
         }
       } catch (err) {
         console.error("Data fetch error:", err);
-        setData(prev => ({ ...prev, loading: false }));
+        setData(prev => ({ ...prev, brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, loading: false }));
       }
     };
     fetchData();
