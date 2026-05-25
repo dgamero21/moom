@@ -1,5 +1,5 @@
 {
-  "name": "MOOM Studio",
+  "name": "MOON Studio",
   "description": "Portafolio de alta gama y sistema de reservas para servicios de belleza de élite.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

@@ -19,11 +19,12 @@ async function startServer() {
       if (!apiKey) {
         return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
       }
-      const genAI = new GoogleGenAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
-      res.json({ text: response.text() });
+      const ai = new GoogleGenAI({ apiKey: apiKey });
+      const result = await ai.models.generateContent({
+        model: "gemini-2.0-flash",
+        contents: prompt,
+      });
+      res.json({ text: result.text });
     } catch (error) {
       console.error("Gemini API Error:", error);
       res.status(500).json({ error: "Failed to generate copy" });

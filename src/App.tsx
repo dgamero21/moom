@@ -27,13 +27,74 @@ interface AppData {
   loading: boolean;
 }
 
-const DEFAULT_PORTFOLIO: PortfolioItem[] = [];
+const DEFAULT_PORTFOLIO: PortfolioItem[] = [
+  {
+    id: "default-1",
+    title: "Esmaltado Semipermanente Nude",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-2",
+    title: "Capping Gel Minimalista",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1632345031435-8797b2d58045?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-3",
+    title: "Soft Gel Pastel Premium",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-4",
+    title: "Esculpidas Polygel de Vanguardia",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1607779097040-26e80aa78e66?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-5",
+    title: "Nail Art Diseño Exclusivo",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1629191834213-9a3d4fba73eb?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-6",
+    title: "Facial Flow Ritual",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-7",
+    title: "Facial Glow Premium",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-8",
+    title: "Facial Anti Age Pro",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-9",
+    title: "Tratamiento Regenerador Premium",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1515377905703-c4788e51af15?auto=format&fit=crop&q=80&w=800"
+  },
+  {
+    id: "default-10",
+    title: "Detalles Nail Art Especial",
+    category: "GALERIA",
+    image: "https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?auto=format&fit=crop&q=80&w=800"
+  }
+];
 
 // --- Hooks ---
 
 const useAppData = () => {
   const [data, setData] = useState<AppData>({
-    brandName: "MOOM",
+    brandName: "MOON",
     whatsapp: "543517716493",
     instagram: "",
     portfolio: DEFAULT_PORTFOLIO,
@@ -42,47 +103,86 @@ const useAppData = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      let currentBrandName = "MOOM";
+      let currentBrandName = "MOON";
       let currentWhatsapp = "543517716493";
       let currentInstagram = "";
+      let parsedPortfolio = [...DEFAULT_PORTFOLIO];
 
-      // Try to fetch brand and contact from sheet
+      // 1. Try to fetch brand and contact from sheet
       try {
-        const sheetRes = await fetch("https://docs.google.com/spreadsheets/d/1Sv2c3uMyGhhKEU6yQN8bHNIdvOcqzlflP9Fc8NAFVsU/gviz/tq?tqx=out:csv&sheet=DATOS");
-        if (sheetRes.ok) {
-          const sheetCsv = await sheetRes.text();
+        let sheetCsv = "";
+        // First try the local proxy to bypass CORS
+        try {
+          const sheetRes = await fetch("/api/sheet-data");
+          if (sheetRes.ok) {
+            sheetCsv = await sheetRes.text();
+          }
+        } catch (err) {
+          console.warn("Local sheet proxy failed, trying direct spreadsheet URL");
+        }
+
+        // If local proxy failed or returned bad result, try direct spreadsheet fetch
+        if (!sheetCsv) {
+          const directRes = await fetch("https://docs.google.com/spreadsheets/d/1Sv2c3uMyGhhKEU6yQN8bHNIdvOcqzlflP9Fc8NAFVsU/gviz/tq?tqx=out:csv&sheet=DATOS");
+          if (directRes.ok) {
+            sheetCsv = await directRes.text();
+          }
+        }
+
+        if (sheetCsv) {
           const rows = sheetCsv.split("\n").map(r => r.split(",").map(c => c.replace(/"/g, '')));
-          
           currentWhatsapp = rows.find(r => r[0] === "WHATSAPP")?.[1] || currentWhatsapp;
           const instagramRow = rows.find(r => r[0] && (r[0].toUpperCase() === "INSTAGRAM" || r[0].toUpperCase() === "IG"));
           if (instagramRow) {
             currentInstagram = instagramRow.slice(1).find(cell => cell.trim() !== "") || currentInstagram;
           }
-          currentBrandName = rows[0]?.[4]?.trim() || rows[0]?.[2]?.trim() || currentBrandName;
+          const loadedBrand = rows[0]?.[4]?.trim() || rows[0]?.[2]?.trim() || currentBrandName;
+          currentBrandName = loadedBrand.replace(/MOOM/gi, "MOON");
         }
       } catch (err) {
         console.error("Sheet fetch error:", err);
       }
 
-      // Try to fetch portfolio from Apps Script
+      // 2. Try to fetch portfolio from Apps Script
       try {
-        const portfolioRes = await fetch("https://script.google.com/macros/s/AKfycbx_aK7Gr8Nm7wHNmsT6CeQWOOLHA18n_UWpsNpHZOvC8kFjvVpk0S1sed3Z_MQm7nkFqA/exec");
-        if (portfolioRes.ok) {
-          const portfolioData = await portfolioRes.json();
-          let parsedPortfolio = DEFAULT_PORTFOLIO;
+        let portfolioData = null;
+        // First try the local proxy to bypass CORS
+        try {
+          const portfolioRes = await fetch("/api/portfolio-data");
+          if (portfolioRes.ok) {
+            portfolioData = await portfolioRes.json();
+          }
+        } catch (err) {
+          console.warn("Local portfolio proxy failed, trying direct Apps Script URL");
+        }
+
+        // If local proxy failed, try direct fetch
+        if (!portfolioData) {
+          const directRes = await fetch("https://script.google.com/macros/s/AKfycbx_aK7Gr8Nm7wHNmsT6CeQWOOLHA18n_UWpsNpHZOvC8kFjvVpk0S1sed3Z_MQm7nkFqA/exec");
+          if (directRes.ok) {
+            portfolioData = await directRes.json();
+          }
+        }
+
+        if (portfolioData) {
           if (Array.isArray(portfolioData)) {
             parsedPortfolio = portfolioData;
           } else if (portfolioData && portfolioData.items) {
             parsedPortfolio = portfolioData.items;
           }
-          setData({ brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, portfolio: parsedPortfolio, loading: false });
-        } else {
-          setData(prev => ({ ...prev, brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, loading: false }));
         }
       } catch (err) {
-        console.error("Data fetch error:", err);
-        setData(prev => ({ ...prev, brandName: currentBrandName, whatsapp: currentWhatsapp, instagram: currentInstagram, loading: false }));
+        console.error("Data fetch error, using fallback portfolio:", err);
       }
+
+      // 3. Save final data and stop load screen
+      setData({
+        brandName: currentBrandName,
+        whatsapp: currentWhatsapp,
+        instagram: currentInstagram,
+        portfolio: parsedPortfolio && parsedPortfolio.length > 0 ? parsedPortfolio : DEFAULT_PORTFOLIO,
+        loading: false
+      });
     };
     fetchData();
   }, []);
@@ -266,7 +366,7 @@ const Hero = ({ brandName, whatsappLink }: { brandName: string; whatsappLink: st
               transition={{ delay: 0.5 }}
               className="block"
             >
-              {brandName} • Estética & Alta Costura
+              {brandName} • Estética & Manicuría
             </motion.span>
           </span>
           <h1 className="text-6xl md:text-[10vw] font-serif font-light leading-[0.9] mb-16 tracking-tighter uppercase text-black">
@@ -357,7 +457,7 @@ const RitualSection = ({ portfolio }: { portfolio: PortfolioItem[] }) => {
               En un mundo que nunca se detiene, ofrecemos un refugio de calma. Nuestra atmósfera está diseñada para que el tiempo se desvanezca, permitiéndote conectar con tu mejor versión.
             </p>
             <p>
-              Utilizamos ingredientes puros y técnicas que respetan la salud natural de tus uñas, logrando un equilibrio perfecto entre durabilidad y elegancia natural.
+              Utilizamos productos y técnicas que respetan la salud natural de tus uñas, logrando un equilibrio perfecto entre durabilidad y elegancia natural.
             </p>
           </div>
         </motion.div>
@@ -442,8 +542,17 @@ const GallerySection = ({ portfolio, instagram }: { portfolio: PortfolioItem[]; 
             );
           })}
         </div>
-        <div className="mt-12 text-center">
-          <p className="text-black/40 text-[10px] tracking-[0.5em] uppercase mb-10">Conecta con nosotros</p>
+        <div className="mt-16 text-center max-w-lg mx-auto border-t border-black/5 pt-12">
+          <p className="text-black/30 text-[9px] tracking-[0.5em] uppercase mb-6">Instagram</p>
+          <div className="flex flex-col items-center gap-3 mb-8 text-black/85">
+            <p className="text-sm md:text-base font-serif italic tracking-wide">Belleza, cosmética y cuidado personal</p>
+            <p className="text-xs tracking-widest uppercase font-medium text-black/60 flex items-center gap-2">
+              <span className="text-[11px]">📍</span> Córdoba, Capital
+            </p>
+            <p className="text-xs italic font-serif text-black/50 font-light mt-1">
+              💫 La pasión es el inicio del éxito 💫
+            </p>
+          </div>
           <motion.a 
             whileHover={{ y: -5 }}
             href={getInstagramUrl(instagram)} 
@@ -465,99 +574,297 @@ const GallerySection = ({ portfolio, instagram }: { portfolio: PortfolioItem[]; 
   );
 };
 
-const ServiceCard = ({ title, price, description, image, index, whatsappLink }: { title: string; price: string; description: string; image: string; index: number; whatsappLink: string }) => (
-  <motion.div 
-    initial={{ opacity: 0, y: 30 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    transition={{ delay: index * 0.1 }}
-    viewport={{ once: true }}
-    className="bg-white flex flex-col group border border-black/5 overflow-hidden"
-  >
-    <div className="aspect-[16/10] overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700">
-      <img 
-        src={image} 
-        alt={title} 
-        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
-        referrerPolicy="no-referrer"
-      />
-    </div>
-    <div className="p-6 md:p-10 flex flex-col flex-grow">
-      <div className="flex flex-col gap-2 mb-6">
-        <span className="text-[9px] tracking-[0.4em] font-bold text-black/40 uppercase">{price}</span>
-        <h3 className="text-3xl font-serif italic text-black">{title}</h3>
+const ServiceCard = ({ 
+  title, 
+  price, 
+  description, 
+  image, 
+  index, 
+  whatsappLink,
+  features,
+  isFacial = false
+}: { 
+  title: string; 
+  price: string; 
+  description: string; 
+  image: string; 
+  index: number; 
+  whatsappLink: string;
+  features?: string[];
+  isFacial?: boolean;
+}) => {
+  const containerVariants = isFacial ? {
+    hidden: { opacity: 0, y: 35 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.8,
+        ease: [0.16, 1, 0.3, 1], // premium custom cubic ease out
+        staggerChildren: 0.08,
+        delayChildren: index * 0.12
+      }
+    }
+  } : {};
+
+  const childVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }
+    }
+  };
+
+  const imageVariants = {
+    hidden: { scale: 1.1, opacity: 0 },
+    visible: {
+      scale: 1,
+      opacity: 1,
+      transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] }
+    }
+  };
+
+  return (
+    <motion.div 
+      initial={isFacial ? "hidden" : { opacity: 0, y: 30 }}
+      whileInView={isFacial ? "visible" : { opacity: 1, y: 0 }}
+      variants={isFacial ? containerVariants : undefined}
+      transition={isFacial ? undefined : { delay: index * 0.1 }}
+      viewport={{ once: true, margin: isFacial ? "-40px" : undefined }}
+      className="bg-white flex flex-col group border border-black/5 overflow-hidden h-full shadow-sm hover:shadow-md transition-shadow duration-500"
+    >
+      <div className="aspect-[16/10] overflow-hidden grayscale group-hover:grayscale-0 transition-all duration-700 relative">
+        {isFacial ? (
+          <motion.img 
+            variants={imageVariants}
+            src={image} 
+            alt={title} 
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <img 
+            src={image} 
+            alt={title} 
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+            referrerPolicy="no-referrer"
+          />
+        )}
       </div>
-      <p className="text-sm text-black/70 leading-relaxed font-light mb-8 md:mb-12 tracking-wide flex-grow">
-        {description}
-      </p>
-      
-      <div className="grid grid-cols-2 gap-3 md:gap-4 mt-auto">
-        <motion.a 
-          whileHover={{ backgroundColor: "rgba(0,0,0,0.05)" }}
-          href={`${whatsappLink.split('?text=')[0]}?text=${encodeURIComponent(`¡Hola! 👋 Me gustaría hacer una consulta sobre el servicio de ${title}.`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 text-[9px] tracking-[0.3em] text-black font-semibold uppercase border border-black/10 py-4 transition-colors"
+      <div className="p-6 md:p-8 flex flex-col flex-grow">
+        <motion.div 
+          variants={isFacial ? childVariants : undefined}
+          className="flex flex-col gap-2 mb-6"
         >
-          CONSULTAR
-        </motion.a>
-        <motion.a 
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          href={whatsappLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 text-[9px] tracking-[0.3em] text-white font-bold uppercase bg-black py-4 transition-all"
+          <span className="text-[10px] tracking-[0.3em] font-bold text-stone-700 uppercase">{price}</span>
+          <h3 className="text-2xl font-serif italic text-black">{title}</h3>
+        </motion.div>
+        
+        {features && features.length > 0 ? (
+          <ul className="text-xs text-neutral-900 font-semibold mb-8 md:mb-12 tracking-wide flex-grow space-y-2">
+            {features.map((feature, fIdx) => (
+              <motion.li 
+                key={fIdx} 
+                variants={isFacial ? childVariants : undefined}
+                className="flex items-start gap-2"
+              >
+                <span className="text-[10px] text-amber-700 mt-1 font-bold">✨</span>
+                <span className="leading-relaxed">{feature}</span>
+              </motion.li>
+            ))}
+          </ul>
+        ) : (
+          <motion.p 
+            variants={isFacial ? childVariants : undefined}
+            className="text-sm text-neutral-900 leading-relaxed font-semibold mb-8 md:mb-12 tracking-wide flex-grow"
+          >
+            {description}
+          </motion.p>
+        )}
+        
+        <motion.div 
+          variants={isFacial ? childVariants : undefined}
+          className="grid grid-cols-2 gap-3 md:gap-4 mt-auto"
         >
-          RESERVAR
-        </motion.a>
+          <motion.a 
+            whileHover={{ backgroundColor: "rgba(0,0,0,0.05)" }}
+            href={`${whatsappLink.split('?text=')[0]}?text=${encodeURIComponent(`¡Hola! 👋 Me gustaría hacer una consulta sobre el servicio de ${title}.`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 text-[9px] tracking-[0.3em] text-black font-semibold uppercase border border-black/10 py-4 transition-colors"
+          >
+            CONSULTAR
+          </motion.a>
+          <motion.a 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            href={`${whatsappLink.split('?text=')[0]}?text=${encodeURIComponent(`¡Hola! 👋 Quiero reservar un turno para el servicio de ${title}.`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 text-[9px] tracking-[0.3em] text-white font-bold uppercase bg-black py-4 transition-all"
+          >
+            RESERVAR
+          </motion.a>
+        </motion.div>
       </div>
-    </div>
-  </motion.div>
-);
+    </motion.div>
+  );
+};
 
 const ServicesSection = ({ whatsappLink, portfolio }: { whatsappLink: string; portfolio: PortfolioItem[] }) => {
-  const srvImg1 = portfolio?.[2]?.image || "https://images.unsplash.com/photo-1607779097040-26e80aa78e66?auto=format&fit=crop&q=80&w=800";
-  const srvImg2 = portfolio?.[3]?.image || "https://images.unsplash.com/photo-1515377905703-c4788e51af15?auto=format&fit=crop&q=80&w=800";
-  const srvImg3 = portfolio?.[4]?.image || "https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&q=80&w=800";
+  const [activeCategory, setActiveCategory] = useState<"unas" | "faciales">("unas");
+
+  const srvImg1 = "/src/assets/images/nail_semipermanente_1779720001224.png"; // semipermanente (uñas cortas)
+  const srvImg2 = "/src/assets/images/nail_capping_1779720019260.png"; // capping (uñas cortas)
+  const srvImg3 = "/src/assets/images/nail_soft_gel_1779720037146.png"; // soft gel (uñas largas)
+  const srvImg4 = "https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&q=80&w=800"; // esculpidas polygel (uñas largas)
+
+  const facialImg1 = "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&q=80&w=800"; // facial flow (clean skincare / facial application)
+  const facialImg2 = "https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?auto=format&fit=crop&q=80&w=800"; // facial glow premium (clean cosmetic creams)
+  const facialImg3 = "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?auto=format&fit=crop&q=80&w=800"; // facial anti age pro (coherent facial roller/massage treatment)
 
   return (
   <section id="servicios" className="py-10 md:py-20 bg-[#fdfcfb] relative">
     <div className="max-w-7xl mx-auto px-6 md:px-8">
       <div className="mb-10 md:mb-16 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
         <div className="max-w-2xl">
-          <span className="text-[10px] tracking-[0.8em] uppercase text-black/40 block mb-4 md:mb-6 font-bold">Experiencia</span>
-          <h2 className="text-4xl md:text-7xl font-serif font-light tracking-tight uppercase text-black">Servicios</h2>
+          <h2 className="text-3xl md:text-6xl font-serif font-light tracking-tight uppercase text-black">¿Qué servicio me hago?</h2>
         </div>
         <div className="h-px bg-black/10 flex-grow hidden md:block mb-4 mx-8" />
-        <p className="text-[10px] tracking-[0.3em] uppercase text-black/50 font-medium md:mb-4">Cuidado • Arte • Rigor</p>
+      </div>
+
+      {/* Category Tabs */}
+      <div className="flex justify-center border-b border-black/10 mb-12">
+        <div className="flex gap-8">
+          <button
+            onClick={() => setActiveCategory("unas")}
+            className={`py-4 text-[11px] tracking-[0.4em] uppercase font-bold relative transition-colors ${activeCategory === "unas" ? "text-black" : "text-black/40 hover:text-black/70"}`}
+          >
+            Uñas & Manicuría
+            {activeCategory === "unas" && (
+              <motion.div layoutId="activeTabBorder" className="absolute bottom-0 left-0 right-0 h-0.5 bg-black" />
+            )}
+          </button>
+          <button
+            onClick={() => setActiveCategory("faciales")}
+            className={`py-4 text-[11px] tracking-[0.4em] uppercase font-bold relative transition-colors ${activeCategory === "faciales" ? "text-black" : "text-black/40 hover:text-black/70"}`}
+          >
+            Tratamientos Faciales
+            {activeCategory === "faciales" && (
+              <motion.div layoutId="activeTabBorder" className="absolute bottom-0 left-0 right-0 h-0.5 bg-black" />
+            )}
+          </button>
+        </div>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-        <ServiceCard 
-          index={0}
-          whatsappLink={whatsappLink}
-          image={srvImg1}
-          title="Manicuría Premium" 
-          price="Experiencia"
-          description="Cuidado integral para tus manos con los mejores productos del mercado. Diseños personalizados y acabados perfectos de alta gama."
-        />
-        <ServiceCard 
-          index={1}
-          whatsappLink={whatsappLink}
-          image={srvImg2}
-          title="Esmaltado Semi" 
-          price="Exclusivo"
-          description="Duración y brillo incomparables. Trabajamos con técnicas avanzadas para proteger la salud de tus uñas y asegurar un acabado impecable."
-        />
-        <ServiceCard 
-          index={2}
-          whatsappLink={whatsappLink}
-          image={srvImg3}
-          title="Nail Art Design" 
-          price="Arte"
-          description="Transformamos tus uñas en pequeños lienzos. Creatividad sin límites para un estilo sofisticado que hable de tu personalidad única."
-        />
-      </div>
+      <AnimatePresence mode="wait">
+        {activeCategory === "unas" ? (
+          <motion.div 
+            key="nails"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -15 }}
+            transition={{ duration: 0.4 }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
+          >
+            <ServiceCard 
+              index={0}
+              whatsappLink={whatsappLink}
+              image={srvImg1}
+              title="Semipermanente" 
+              price="Uñas Cortas"
+              description="✨ Esmaltado de larga duración, con acabado brillante y resistente. Ideal para uñas fuertes."
+            />
+            <ServiceCard 
+              index={1}
+              whatsappLink={whatsappLink}
+              image={srvImg2}
+              title="Capping" 
+              price="Uñas Cortas"
+              description="✨ Aplicación de una capa fina de gel fortaleciendo la uña natural. Ideal para uñas débiles. Duración aproximadamente de 2 a 4 semanas."
+            />
+            <ServiceCard 
+              index={2}
+              whatsappLink={whatsappLink}
+              image={srvImg3}
+              title="Soft Gel" 
+              price="Uñas Largas"
+              description="✨ Extensión de uñas con tips premium que se adhieren delicadamente a tu uña natural."
+            />
+            <ServiceCard 
+              index={3}
+              whatsappLink={whatsappLink}
+              image={srvImg4}
+              title="Esculpidas Polygel" 
+              price="Uñas Largas"
+              description="✨ Se construye desde cero sobre tu uña natural, permitiendo crear el largo y forma exactos que tú quieras."
+            />
+          </motion.div>
+        ) : (
+          <motion.div 
+            key="facials"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -15 }}
+            transition={{ duration: 0.4 }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          >
+            <ServiceCard 
+              index={0}
+              whatsappLink={whatsappLink}
+              image={facialImg1}
+              title="Facial Flow" 
+              price="Ritual Premium"
+              description=""
+              features={[
+                "Doble limpieza profunda",
+                "Exfoliación suave",
+                "Extracciones de comedones",
+                "Aplicación de loción descongestiva",
+                "Máscara hidratante ideal para tu piel",
+                "Protector solar nutritivo"
+              ]}
+              isFacial={true}
+            />
+            <ServiceCard 
+              index={1}
+              whatsappLink={whatsappLink}
+              image={facialImg2}
+              title="Facial Glow Premium" 
+              price="Luminosidad Élite"
+              description=""
+              features={[
+                "Limpieza facial premium",
+                "Exfoliación dermo-activa",
+                "Extracciones de impurezas",
+                "Loción ultra descongestiva",
+                "Peeling de ácido ideal para tu tipo de piel",
+                "Sérum concentrado hidratante",
+                "Protector solar de amplio espectro"
+              ]}
+              isFacial={true}
+            />
+            <ServiceCard 
+              index={2}
+              whatsappLink={whatsappLink}
+              image={facialImg3}
+              title="Facial Anti Age Pro" 
+              price="Rejuvenecimiento"
+              description=""
+              features={[
+                "Limpieza revitalizante",
+                "Exfoliación profunda",
+                "Extracciones minuciosas",
+                "Máscara altamente descongestiva",
+                "Dermapen con activos personalizados",
+                "Protector solar reparador"
+              ]}
+              isFacial={true}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   </section>
   );
@@ -610,9 +917,11 @@ const Footer = ({ brandName, whatsappLink, instagram }: { brandName: string; wha
     <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-12 md:gap-24">
       <div className="max-w-sm">
         <div className="text-3xl md:text-4xl font-serif tracking-[0.3em] font-light mb-6 md:mb-8 uppercase text-black">{brandName}<span className="italic opacity-30">.</span></div>
-        <p className="text-[10px] text-black/70 leading-relaxed tracking-[0.4em] uppercase">
-          Redefiniendo el concepto de belleza a través de la exclusividad y el arte contemporáneo.
-        </p>
+        <div className="space-y-4 text-[10px] text-black/70 tracking-[0.3em] uppercase leading-relaxed">
+          <p className="font-semibold text-black/95">Belleza, cosmética y cuidado personal</p>
+          <p className="flex items-center gap-2 text-black/60"><span>📍</span> Córdoba, Capital</p>
+          <p className="italic font-serif text-black/45 tracking-wider lowercase">“La pasión es el inicio del éxito 💫”</p>
+        </div>
       </div>
       
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-24 w-full md:w-auto text-black">
