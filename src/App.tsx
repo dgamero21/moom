@@ -11,6 +11,13 @@ import {
   Check
 } from "lucide-react";
 
+// @ts-ignore
+import srvImgLocal1 from "./assets/images/nail_semipermanente_1779720001224.png";
+// @ts-ignore
+import srvImgLocal2 from "./assets/images/nail_capping_1779720019260.png";
+// @ts-ignore
+import srvImgLocal3 from "./assets/images/nail_soft_gel_1779720037146.png";
+
 // Types
 interface PortfolioItem {
   id: string | number;
@@ -715,9 +722,9 @@ const ServiceCard = ({
 const ServicesSection = ({ whatsappLink, portfolio }: { whatsappLink: string; portfolio: PortfolioItem[] }) => {
   const [activeCategory, setActiveCategory] = useState<"unas" | "faciales">("unas");
 
-  const srvImg1 = "/src/assets/images/nail_semipermanente_1779720001224.png"; // semipermanente (uñas cortas)
-  const srvImg2 = "/src/assets/images/nail_capping_1779720019260.png"; // capping (uñas cortas)
-  const srvImg3 = "/src/assets/images/nail_soft_gel_1779720037146.png"; // soft gel (uñas largas)
+  const srvImg1 = srvImgLocal1; // semipermanente (uñas cortas)
+  const srvImg2 = srvImgLocal2; // capping (uñas cortas)
+  const srvImg3 = srvImgLocal3; // soft gel (uñas largas)
   const srvImg4 = "https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&q=80&w=800"; // esculpidas polygel (uñas largas)
 
   const facialImg1 = "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&q=80&w=800"; // facial flow (clean skincare / facial application)
